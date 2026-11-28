@@ -51,6 +51,16 @@ The build fails loudly rather than shipping a broken image:
 
 ## Upgrade notes
 
+### Builds from 2026-11-28 onward: ambient light readings
+
+Control4 dimmers, keypad dimmers and switches now publish their light sensor
+reading as `ambient_light`, a raw value from 0 to 255 (not lux). It appears in
+the device state after a `c4.dmx.amb 00` read through `c4_query`, or whenever
+the switch pushes a reading, if push mode is on. The image never turns push
+mode on by itself, and it sends nothing new to devices. There is no
+Zigbee2MQTT expose for it, so Home Assistant's MQTT discovery doesn't add a
+second sensor. Nothing in `database.db` changes.
+
 ### Builds from 2026-11-26 onward: the C4-SW120277 is an on/off light
 
 The C4-SW120277 is an on/off switch, so its light no longer offers a
