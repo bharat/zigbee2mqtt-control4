@@ -37,7 +37,12 @@ RUN git clone --depth 1 --branch "$ZHC_REF" "$ZHC_REPO" zhc && \
     test -f dist/models-index.json
 
 # ── Stage 2: swap the dists into the stock image ─────────────────────
-FROM koenkk/zigbee2mqtt:latest
+# The base is pinned to the Zigbee2MQTT release the forks are rebased onto,
+# by tag and digest, so a new upstream release can't break the build or
+# reach the image unreviewed. Moving it is a deliberate step: rebase both
+# forks onto the new release's herdsman and converters versions, update
+# ZH_REF and ZHC_REF above, then update this line (tag and digest).
+FROM koenkk/zigbee2mqtt:2.14.3@sha256:fb4a6b0f6868ad1cd6a9996479802b2420e599c3463b62bbff8c8cd9a908f43a
 
 LABEL org.opencontainers.image.source="https://github.com/bharat/zigbee2mqtt-control4"
 LABEL org.opencontainers.image.description="Zigbee2MQTT with native Control4 dimmer/keypad support"
