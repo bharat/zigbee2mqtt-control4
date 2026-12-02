@@ -42,9 +42,12 @@ gives up. Factory reset is top-tap x4 (or the full 13-4-13 sequence).
 
 The build fails loudly rather than shipping a broken image:
 
+- **Pinned base**: the Zigbee2MQTT base image is pinned by tag and digest,
+  so a new upstream release never reaches the image on its own. Moving to a
+  new release means rebasing both forks and updating the pin together.
 - **Version-skew assertion**: the fork versions must exactly match the
-  herdsman/converters versions pinned by the upstream base image. When
-  upstream bumps them, the weekly rebuild fails until the forks are rebased.
+  herdsman/converters versions in the base image, so a pin that moves
+  without the forks fails the build instead of shipping.
 - **Content verification**: the whitelist (both EZSP adapters), `sendRaw`,
   the interview quirk, the control4 definition, and its models-index entry
   are all grepped/loaded post-swap.
@@ -134,7 +137,7 @@ start the image by the digest you noted.
 
 | Tag | Meaning |
 | --- | --- |
-| `latest` | Tracks `main`; rebuilt weekly against the upstream base |
+| `latest` | Tracks `main`; rebuilt weekly against the pinned Zigbee2MQTT base (see the `FROM` line in the Dockerfile) |
 | `c4forks` | Transition alias of `latest` (kept while deployments still pin it) |
 | `<sha>` | Immutable build anchors, use for rollback |
 | `next` | Test build of a change that has not reached `latest` yet; only ever built by hand |
