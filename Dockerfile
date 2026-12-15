@@ -1,14 +1,14 @@
 # Zigbee2MQTT with native Control4 support, built from the forks:
-#   - bharat/zigbee-herdsman        @ control4-prod-11.2.0 (sendRaw and the 0xC25D identity profile; the 0xC25C whitelist and interview quirk are upstream since 10.10.0)
-#   - bharat/zigbee-herdsman-converters @ control4-26.125.0 (src/devices/control4.ts, in-tree definition)
+#   - bharat/zigbee-herdsman        @ control4-prod-11.3.0 (sendRaw; the 0xC25C whitelist and interview quirk are upstream since 10.10.0, the 0xC25D identity profile since 11.3.0)
+#   - bharat/zigbee-herdsman-converters @ control4-26.139.0 (src/devices/control4.ts, in-tree definition)
 #
 # Replaces the sed-patch approach entirely: both libraries' dist/ trees are
 # compiled from source in a builder stage and swapped into the stock image,
 # with loud verification. The external converter is retired; the entrypoint
 # disables any legacy copy left in the data dir (reversibly).
 #
-# Version discipline: the base image (Zigbee2MQTT 2.14.3) pins zigbee-herdsman 11.2.0 and
-# zigbee-herdsman-converters 26.125.0; both fork branches are based on
+# Version discipline: the base image (Zigbee2MQTT 2.14.4) pins zigbee-herdsman 11.3.0 and
+# zigbee-herdsman-converters 26.139.0; both fork branches are based on
 # exactly those versions. The verify step fails the build if the base
 # image's pins drift away from the forks' versions.
 
@@ -23,9 +23,9 @@ RUN apk add --no-cache git
 WORKDIR /build
 
 ARG ZH_REPO=https://github.com/bharat/zigbee-herdsman.git
-ARG ZH_REF=control4-prod-11.2.0
+ARG ZH_REF=control4-prod-11.3.0
 ARG ZHC_REPO=https://github.com/bharat/zigbee-herdsman-converters.git
-ARG ZHC_REF=control4-26.125.0
+ARG ZHC_REF=control4-26.139.0
 
 RUN git clone --depth 1 --branch "$ZH_REF" "$ZH_REPO" zh && \
     cd zh && corepack pnpm install --frozen-lockfile --ignore-scripts && corepack pnpm run build && \
@@ -42,7 +42,7 @@ RUN git clone --depth 1 --branch "$ZHC_REF" "$ZHC_REPO" zhc && \
 # reach the image unreviewed. Moving it is a deliberate step: rebase both
 # forks onto the new release's herdsman and converters versions, update
 # ZH_REF and ZHC_REF above, then update this line (tag and digest).
-FROM koenkk/zigbee2mqtt:2.14.3@sha256:fb4a6b0f6868ad1cd6a9996479802b2420e599c3463b62bbff8c8cd9a908f43a
+FROM koenkk/zigbee2mqtt:2.14.4@sha256:c8148d9f81561af71078b4d74515911748366c32ca6e8a722923b6d2e53ec76a
 
 LABEL org.opencontainers.image.source="https://github.com/bharat/zigbee2mqtt-control4"
 LABEL org.opencontainers.image.description="Zigbee2MQTT with native Control4 dimmer/keypad support"
@@ -99,8 +99,8 @@ RUN set -e; \
     grep -q "Control4 device" "$ZH/dist/controller/model/device.js" || { echo "FATAL: interview quirk missing from Device"; exit 1; }; \
     test -f "$ZHC/dist/devices/control4.js" || { echo "FATAL: control4 definition missing from converters"; exit 1; }; \
     grep -qi "c4-zigbee" "$ZHC/dist/models-index.json" || { echo "FATAL: c4-zigbee missing from models index (keys are lowercased)"; exit 1; }; \
-    node -e "const d=require('$ZHC/dist/devices/control4.js').definitions; if (!d?.length || d[0].model !== 'C4-Zigbee') { throw new Error('definition load failed'); } console.log('control4 definition loads:', d[0].model, d[0].vendor)"; \
-    echo "Verified: whitelist, sendRaw, interview quirk, in-tree C4 definition"
+    node -e "const d=require('$ZHC/dist/devices/control4.js').definitions; const c4=d?.findIndex((x) => x.model === 'C4-Zigbee'); const sr=d?.findIndex((x) => x.model === 'C4-SR260'); if (!(c4 >= 0)) { throw new Error('definition load failed'); } if (!(sr > c4)) { throw new Error('C4-SR260 definition missing or ahead of the C4-Zigbee catch-all'); } console.log('control4 definitions load:', d[c4].model, d[sr].model, d[c4].vendor)"; \
+    echo "Verified: whitelist, sendRaw, interview quirk, in-tree C4 definitions (SR260 wins over the catch-all)"
 
 # ── Entrypoint: retire the legacy external converter (reversibly) ────
 COPY entrypoint.sh /app/c4/entrypoint.sh

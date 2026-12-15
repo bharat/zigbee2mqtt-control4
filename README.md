@@ -17,8 +17,8 @@ libraries from forks and swaps them into the stock image:
 
 | Fork | Branch | Adds |
 | --- | --- | --- |
-| [bharat/zigbee-herdsman](https://github.com/bharat/zigbee-herdsman) | `control4-prod-11.2.0` | Profiles `0xC25C` and `0xC25D` whitelisted, `Endpoint.sendRaw` (bare-APS transmit), an interview quirk so C4 devices pair with a clean interview |
-| [bharat/zigbee-herdsman-converters](https://github.com/bharat/zigbee-herdsman-converters) | `control4-26.125.0` | `src/devices/control4.ts`: the full device definition (light, 48-value action enum incl. paddles, LED color control, runtime device-type detection with self-heal) |
+| [bharat/zigbee-herdsman](https://github.com/bharat/zigbee-herdsman) | `control4-prod-11.3.0` | Profiles `0xC25C` and `0xC25D` whitelisted, `Endpoint.sendRaw` (bare-APS transmit), an interview quirk so C4 devices pair with a clean interview |
+| [bharat/zigbee-herdsman-converters](https://github.com/bharat/zigbee-herdsman-converters) | `control4-26.139.0` | `src/devices/control4.ts`: the full device definition (light, 48-value action enum incl. paddles, LED color control, runtime device-type detection with self-heal) |
 
 With this image, C4 devices show **native support** in the Z2M frontend,
 pair with a **successful interview**, and need no external converter. The
@@ -53,6 +53,19 @@ The build fails loudly rather than shipping a broken image:
   are all grepped/loaded post-swap.
 
 ## Upgrade notes
+
+### Builds on Zigbee2MQTT 2.14.4: SR260 remote, button holds
+
+- The image is based on Zigbee2MQTT 2.14.4 (zigbee-herdsman 11.3.0,
+  zigbee-herdsman-converters 26.139.0), with upstream's own fixes and new
+  devices since 2.14.3.
+- The Control4 C4-SR260 system remote is recognised as its own device, with
+  upstream's definition: an `action` for each key's press, hold and release,
+  plus `battery`. It no longer falls into the dimmer/keypad definition.
+- Holding a button on a dimmer or keypad is now reported: `<button>_hold`
+  repeats about once a second while it is held, and `<button>_hold_release`
+  follows when it is let go. This only adds action values; the existing
+  ones do not change. Nothing in `database.db` changes.
 
 ### Builds from 2026-11-28 onward: ambient light readings
 

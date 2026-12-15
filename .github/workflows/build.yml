@@ -19,13 +19,13 @@ on:
         default: "https://github.com/bharat/zigbee-herdsman-converters.git"
       zhc_ref:
         description: "zigbee-herdsman-converters branch or tag"
-        default: "control4-26.125.0"
+        default: "control4-26.139.0"
       zh_repo:
         description: "zigbee-herdsman repository to build from"
         default: "https://github.com/bharat/zigbee-herdsman.git"
       zh_ref:
         description: "zigbee-herdsman branch or tag"
-        default: "control4-prod-11.2.0"
+        default: "control4-prod-11.3.0"
 
 permissions:
   contents: read
