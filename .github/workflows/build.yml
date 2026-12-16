@@ -3,12 +3,10 @@ name: Build and push image
 on:
   push:
     branches: [main]
-  # Weekly rebuild so the image tracks upstream koenkk/zigbee2mqtt:latest.
-  # The Dockerfile's version-skew assertion fails the build loudly if a new
-  # base pins herdsman/converters versions the forks have not been rebased
-  # onto, so a silent drift cannot ship.
-  schedule:
-    - cron: "26 5 * * 2"
+  # No scheduled rebuild: the base image is pinned to one Zigbee2MQTT release
+  # (see the Dockerfile's FROM line), so a timed rebuild would only produce a
+  # new digest of the same code and restart deployments for nothing. Upgrades
+  # are deliberate: rebase the forks, update the pins, test on :next, merge.
   # Manual runs build a test image tagged :next from any fork branch, so a
   # change can be tried on a real network before it reaches :latest (which
   # deployments auto-update from). A manual run never publishes :latest.
