@@ -150,7 +150,7 @@ start the image by the digest you noted.
 
 | Tag | Meaning |
 | --- | --- |
-| `latest` | Tracks `main`; rebuilt weekly against the pinned Zigbee2MQTT base (see the `FROM` line in the Dockerfile) |
+| `latest` | Tracks `main`; rebuilt on each merge, against the pinned Zigbee2MQTT base (see the `FROM` line in the Dockerfile) |
 | `c4forks` | Transition alias of `latest` (kept while deployments still pin it) |
 | `<sha>` | Immutable build anchors, use for rollback |
 | `next` | Test build of a change that has not reached `latest` yet; only ever built by hand |
