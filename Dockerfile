@@ -1,18 +1,22 @@
-# Zigbee2MQTT with native Control4 support, built from the forks:
-#   - bharat/zigbee-herdsman        @ control4-prod-11.3.0 (sendRaw, no longer called by the converter since 2026-12-22; the 0xC25C whitelist and interview quirk are upstream since 10.10.0, the 0xC25D identity profile since 11.3.0)
+# Zigbee2MQTT with native Control4 support, built from one fork:
 #   - bharat/zigbee-herdsman-converters @ control4-26.139.0 (src/devices/control4.ts, in-tree definition; sends Control4 text with endpoint.zclCommand)
+# zigbee-herdsman is the stock one that ships in the base image. Everything
+# Control4 needs from it is upstream: the 0xC25C profile whitelist and the
+# interview quirk since 10.10.0, the 0xC25D identity profile since 11.3.0.
+# The herdsman fork (and its Endpoint.sendRaw) was dropped on 2026-12-22,
+# once the converter stopped calling sendRaw.
 #
-# Replaces the sed-patch approach entirely: both libraries' dist/ trees are
+# Replaces the sed-patch approach entirely: the converters' dist/ tree is
 # compiled from source in a builder stage and swapped into the stock image,
 # with loud verification. The external converter is retired; the entrypoint
 # disables any legacy copy left in the data dir (reversibly).
 #
-# Version discipline: the base image (Zigbee2MQTT 2.14.4) pins zigbee-herdsman 11.3.0 and
-# zigbee-herdsman-converters 26.139.0; both fork branches are based on
-# exactly those versions. The verify step fails the build if the base
-# image's pins drift away from the forks' versions.
+# Version discipline: the base image (Zigbee2MQTT 2.14.4) pins
+# zigbee-herdsman-converters 26.139.0, and the fork branch is based on
+# exactly that version. The verify step fails the build if the base
+# image's pin drifts away from the fork's version.
 
-# ── Stage 1: build both forks from source ────────────────────────────
+# ── Stage 1: build the converters fork from source ────────────────────────────
 # Always runs on the native build platform: the output (compiled JS dist
 # trees) is architecture-independent, and tsc under QEMU emulation
 # crashes with SIGILL on cross-arch builds.
@@ -22,14 +26,8 @@ RUN apk add --no-cache git
 
 WORKDIR /build
 
-ARG ZH_REPO=https://github.com/bharat/zigbee-herdsman.git
-ARG ZH_REF=control4-prod-11.3.0
 ARG ZHC_REPO=https://github.com/bharat/zigbee-herdsman-converters.git
 ARG ZHC_REF=control4-26.139.0
-
-RUN git clone --depth 1 --branch "$ZH_REF" "$ZH_REPO" zh && \
-    cd zh && corepack pnpm install --frozen-lockfile --ignore-scripts && corepack pnpm run build && \
-    node -e "console.log('zh built:', require('./package.json').version)"
 
 RUN git clone --depth 1 --branch "$ZHC_REF" "$ZHC_REPO" zhc && \
     cd zhc && corepack pnpm install --frozen-lockfile --ignore-scripts && corepack pnpm run build && \
@@ -40,8 +38,8 @@ RUN git clone --depth 1 --branch "$ZHC_REF" "$ZHC_REPO" zhc && \
 # The base is pinned to the Zigbee2MQTT release the forks are rebased onto,
 # by tag and digest, so a new upstream release can't break the build or
 # reach the image unreviewed. Moving it is a deliberate step: rebase both
-# forks onto the new release's herdsman and converters versions, update
-# ZH_REF and ZHC_REF above, then update this line (tag and digest).
+# converters fork onto the new release's converters version, update
+# ZHC_REF above, then update this line (tag and digest).
 FROM koenkk/zigbee2mqtt:2.14.4@sha256:c8148d9f81561af71078b4d74515911748366c32ca6e8a722923b6d2e53ec76a
 
 LABEL org.opencontainers.image.source="https://github.com/bharat/zigbee2mqtt-control4"
@@ -67,8 +65,6 @@ RUN apk add --no-cache libstdc++ ca-certificates && \
     apk del --no-cache nodejs && \
     test ! -e /usr/bin/node && node -v
 
-COPY --from=builder /build/zh/dist /tmp/fork/zh-dist
-COPY --from=builder /build/zh/package.json /tmp/fork/zh-package.json
 COPY --from=builder /build/zhc/dist /tmp/fork/zhc-dist
 COPY --from=builder /build/zhc/package.json /tmp/fork/zhc-package.json
 
@@ -77,15 +73,11 @@ RUN set -e; \
     ZHC=$(node -e "console.log(require.resolve('zigbee-herdsman-converters/package.json', {paths:['/app']}))" | xargs dirname); \
     echo "zigbee-herdsman at: $ZH"; \
     echo "zigbee-herdsman-converters at: $ZHC"; \
-    BASE_ZH=$(node -e "console.log(require('$ZH/package.json').version)"); \
-    FORK_ZH=$(node -e "console.log(require('/tmp/fork/zh-package.json').version)"); \
     BASE_ZHC=$(node -e "console.log(require('$ZHC/package.json').version)"); \
     FORK_ZHC=$(node -e "console.log(require('/tmp/fork/zhc-package.json').version)"); \
-    echo "herdsman: base=$BASE_ZH fork=$FORK_ZH; converters: base=$BASE_ZHC fork=$FORK_ZHC"; \
-    [ "$BASE_ZH" = "$FORK_ZH" ] || { echo "FATAL: herdsman version skew (base $BASE_ZH vs fork $FORK_ZH); rebase the fork"; exit 1; }; \
+    echo "herdsman: $(node -e "console.log(require('$ZH/package.json').version)") (stock); converters: base=$BASE_ZHC fork=$FORK_ZHC"; \
     [ "$BASE_ZHC" = "$FORK_ZHC" ] || { echo "FATAL: converters version skew (base $BASE_ZHC vs fork $FORK_ZHC); rebase the fork"; exit 1; }; \
-    rm -rf "$ZH/dist" "$ZHC/dist"; \
-    cp -a /tmp/fork/zh-dist "$ZH/dist"; \
+    rm -rf "$ZHC/dist"; \
     cp -a /tmp/fork/zhc-dist "$ZHC/dist"; \
     rm -rf /tmp/fork
 
@@ -95,12 +87,12 @@ RUN set -e; \
     ZHC=$(node -e "console.log(require.resolve('zigbee-herdsman-converters/package.json', {paths:['/app']}))" | xargs dirname); \
     grep -q "CUSTOM_CONTROL4_PROFILE_ID" "$ZH/dist/adapter/ember/ezsp/ezsp.js" || { echo "FATAL: whitelist missing from ember adapter"; exit 1; }; \
     grep -q "CUSTOM_CONTROL4_PROFILE_ID" "$ZH/dist/adapter/ezsp/adapter/ezspAdapter.js" || { echo "FATAL: whitelist missing from legacy adapter"; exit 1; }; \
-    grep -q "sendRaw" "$ZH/dist/controller/model/endpoint.js" || { echo "FATAL: sendRaw missing from Endpoint"; exit 1; }; \
+    ! grep -q "sendRaw" "$ZHC/dist/lib/control4.js" || { echo "FATAL: the Control4 converter still calls sendRaw, which stock herdsman lacks"; exit 1; }; \
     grep -q "Control4 device" "$ZH/dist/controller/model/device.js" || { echo "FATAL: interview quirk missing from Device"; exit 1; }; \
     test -f "$ZHC/dist/devices/control4.js" || { echo "FATAL: control4 definition missing from converters"; exit 1; }; \
     grep -qi "c4-zigbee" "$ZHC/dist/models-index.json" || { echo "FATAL: c4-zigbee missing from models index (keys are lowercased)"; exit 1; }; \
     node -e "const d=require('$ZHC/dist/devices/control4.js').definitions; const c4=d?.findIndex((x) => x.model === 'C4-Zigbee'); const sr=d?.findIndex((x) => x.model === 'C4-SR260'); if (!(c4 >= 0)) { throw new Error('definition load failed'); } if (!(sr > c4)) { throw new Error('C4-SR260 definition missing or ahead of the C4-Zigbee catch-all'); } console.log('control4 definitions load:', d[c4].model, d[sr].model, d[c4].vendor)"; \
-    echo "Verified: whitelist, sendRaw, interview quirk, in-tree C4 definitions (SR260 wins over the catch-all)"
+    echo "Verified: stock herdsman whitelist and interview quirk, no sendRaw in the converter, in-tree C4 definitions (SR260 wins over the catch-all)"
 
 # ── Entrypoint: retire the legacy external converter (reversibly) ────
 COPY entrypoint.sh /app/c4/entrypoint.sh

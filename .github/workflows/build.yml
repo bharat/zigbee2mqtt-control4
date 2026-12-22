@@ -18,12 +18,6 @@ on:
       zhc_ref:
         description: "zigbee-herdsman-converters branch or tag"
         default: "control4-26.139.0"
-      zh_repo:
-        description: "zigbee-herdsman repository to build from"
-        default: "https://github.com/bharat/zigbee-herdsman.git"
-      zh_ref:
-        description: "zigbee-herdsman branch or tag"
-        default: "control4-prod-11.3.0"
 
 permissions:
   contents: read
@@ -74,8 +68,6 @@ jobs:
           build-args: |
             ZHC_REPO=${{ inputs.zhc_repo }}
             ZHC_REF=${{ inputs.zhc_ref }}
-            ZH_REPO=${{ inputs.zh_repo }}
-            ZH_REF=${{ inputs.zh_ref }}
           # next-<run> tags keep each test build addressable after :next moves.
           tags: |
             ${{ env.IMAGE }}:next

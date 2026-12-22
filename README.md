@@ -12,13 +12,13 @@ docker pull ghcr.io/bharat/zigbee2mqtt-control4:latest
 
 Control4 in-wall devices carry LED control, button events and device
 identification over a proprietary ASCII protocol on custom Zigbee profile
-`0xC25C`, which stock zigbee-herdsman drops. This image rebuilds two
-libraries from forks and swaps them into the stock image:
+`0xC25C`. Stock zigbee-herdsman now accepts that profile and pairs Control4
+devices cleanly, so this image uses the stock herdsman that ships with
+Zigbee2MQTT and rebuilds only the device converters from a fork:
 
 | Fork | Branch | Adds |
 | --- | --- | --- |
-| [bharat/zigbee-herdsman](https://github.com/bharat/zigbee-herdsman) | `control4-prod-11.3.0` | Profiles `0xC25C` and `0xC25D` whitelisted, `Endpoint.sendRaw` (bare-APS transmit), an interview quirk so C4 devices pair with a clean interview |
-| [bharat/zigbee-herdsman-converters](https://github.com/bharat/zigbee-herdsman-converters) | `control4-26.139.0` | `src/devices/control4.ts`: the full device definition (light, 48-value action enum incl. paddles, LED color control, runtime device-type detection with self-heal) |
+| [bharat/zigbee-herdsman-converters](https://github.com/bharat/zigbee-herdsman-converters) | `control4-26.139.0` | `src/devices/control4.ts`: the full device definition (light, 48-value action enum incl. paddles, LED color control, runtime device-type detection with self-heal). Control4 text goes out through the standard `endpoint.zclCommand`. |
 
 With this image, C4 devices show **native support** in the Z2M frontend,
 pair with a **successful interview**, and need no external converter. The
