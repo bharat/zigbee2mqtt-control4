@@ -1,6 +1,6 @@
 # Zigbee2MQTT with native Control4 support, built from the forks:
-#   - bharat/zigbee-herdsman        @ control4-prod-11.3.0 (sendRaw; the 0xC25C whitelist and interview quirk are upstream since 10.10.0, the 0xC25D identity profile since 11.3.0)
-#   - bharat/zigbee-herdsman-converters @ control4-26.139.0 (src/devices/control4.ts, in-tree definition)
+#   - bharat/zigbee-herdsman        @ control4-prod-11.3.0 (sendRaw, no longer called by the converter since 2026-12-22; the 0xC25C whitelist and interview quirk are upstream since 10.10.0, the 0xC25D identity profile since 11.3.0)
+#   - bharat/zigbee-herdsman-converters @ control4-26.139.0 (src/devices/control4.ts, in-tree definition; sends Control4 text with endpoint.zclCommand)
 #
 # Replaces the sed-patch approach entirely: both libraries' dist/ trees are
 # compiled from source in a builder stage and swapped into the stock image,
