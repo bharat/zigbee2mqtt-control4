@@ -91,8 +91,8 @@ RUN set -e; \
     grep -q "Control4 device" "$ZH/dist/controller/model/device.js" || { echo "FATAL: interview quirk missing from Device"; exit 1; }; \
     test -f "$ZHC/dist/devices/control4.js" || { echo "FATAL: control4 definition missing from converters"; exit 1; }; \
     grep -qi "c4-zigbee" "$ZHC/dist/models-index.json" || { echo "FATAL: c4-zigbee missing from models index (keys are lowercased)"; exit 1; }; \
-    node -e "const d=require('$ZHC/dist/devices/control4.js').definitions; const c4=d?.findIndex((x) => x.model === 'C4-Zigbee'); const sr=d?.findIndex((x) => x.model === 'C4-SR260'); if (!(c4 >= 0)) { throw new Error('definition load failed'); } if (!(sr > c4)) { throw new Error('C4-SR260 definition missing or ahead of the C4-Zigbee catch-all'); } console.log('control4 definitions load:', d[c4].model, d[sr].model, d[c4].vendor)"; \
-    echo "Verified: stock herdsman whitelist and interview quirk, no sendRaw in the converter, in-tree C4 definitions (SR260 wins over the catch-all)"
+    node -e "const d=require('$ZHC/dist/devices/control4.js').definitions; const fp=(x,t)=>(x.fingerprint||[]).some((f)=>f.modelID==='C4-Zigbee'&&f.type===t); if (!d.some((x)=>fp(x,'Router'))) { console.error('FATAL: no C4-Zigbee router definition'); process.exit(1); } if (!d.some((x)=>x.model==='C4-SR260')) { console.error('FATAL: SR260 definition missing'); process.exit(1); }"; \
+    echo "Verified (upstream test build): stock herdsman whitelist and interview quirk, a C4-Zigbee router definition and the stock SR260"
 
 # ── Entrypoint: retire the legacy external converter (reversibly) ────
 COPY entrypoint.sh /app/c4/entrypoint.sh
