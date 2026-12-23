@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Builds dist/control4.mjs, a Zigbee2MQTT external converter, from the
+// Builds dist/control4-zigbee.mjs, a Zigbee2MQTT external converter, from the
 // Control4 sources in a zigbee-herdsman-converters checkout.
 //
-//   node build.mjs --zhc <path to converters checkout> [--out dist/control4.mjs]
+//   node build.mjs --zhc <path to converters checkout> [--out dist/control4-zigbee.mjs]
 //
 // src/devices/control4.ts and src/lib/control4.ts are bundled in. Every other
 // relative import of converter internals is rewritten to the published
@@ -24,7 +24,7 @@ const args = Object.fromEntries(
 const zhc = path.resolve(args.zhc ?? process.env.ZHC ?? "../zhc/zhc");
 // --test builds the test-only bundle: library + unmodified definitions, plain logger import.
 const testBuild = "test" in args;
-const out = path.resolve(here, args.out ?? (testBuild ? "dist/control4.test-bundle.mjs" : "dist/control4.mjs"));
+const out = path.resolve(here, args.out ?? (testBuild ? "dist/control4.test-bundle.mjs" : "dist/control4-zigbee.mjs"));
 const src = path.join(zhc, "src");
 
 function loadEsbuild() {
